@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using CSChaCha20;
@@ -7,12 +7,13 @@ namespace Beyond.VFS
 {
     public class VFSFileReadStream
     {
-        public static void Read(FVFBlockFileInfo fvf, string outDir)
+        public static void Read(FVFBlockFileInfo fvf, string blcDir, string? outputDir)
         {
             var vfs = new VirtualFileSystem();
             var key = vfs.GetCommonChachaKeyBs();
 
-            using (var fs = File.OpenRead(fvf.FileChunkMD5Name + ".chk"))
+            var chkPath = Path.Combine(blcDir, fvf.FileChunkMD5Name + ".chk");
+            using (var fs = File.OpenRead(chkPath))
             {
                 fs.Seek(fvf.Offset, SeekOrigin.Begin);
                 var buffer = new byte[fvf.Len];
@@ -32,7 +33,16 @@ namespace Beyond.VFS
                     }
                 }
 
-                string outPath = Path.Combine(Path.GetDirectoryName(outDir)!, fvf.FileName);
+                string outPath;
+                if (!string.IsNullOrEmpty(outputDir))
+                {
+                    outPath = Path.Combine(outputDir, fvf.FileName);
+                }
+                else
+                {
+                    outPath = Path.Combine(Path.GetDirectoryName(blcDir)!, fvf.FileName);
+                }
+                
                 string dir = Path.GetDirectoryName(outPath)!;
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 File.WriteAllBytes(outPath, buffer);

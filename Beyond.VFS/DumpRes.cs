@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Newtonsoft.Json;
@@ -17,15 +17,25 @@ namespace Beyond.VFS
             Console.WriteLine($"Dump {Path.GetFileName(inFile)} Success");
         }
 
-        public void DumpChk(string inFile)
+        public void DumpChk(string inFile, string? outputDir)
         {
             var fileName = Path.GetFileNameWithoutExtension(inFile);
             var blcDir = Path.GetDirectoryName(inFile);
-            var blcFile = Path.Combine(blcDir, Path.GetFileName(blcDir) + ".json");
+            if (string.IsNullOrEmpty(blcDir)) blcDir = Directory.GetCurrentDirectory();
+            var dirName = new DirectoryInfo(blcDir).Name;
+            var blcFile = Path.Combine(blcDir, dirName + ".json");
             if (!File.Exists(blcFile))
             {
-                Console.WriteLine($"dump blc first");
-                return;
+                var altBlcFile = Path.Combine(blcDir, dirName + ".blc");
+                if (File.Exists(altBlcFile))
+                {
+                    DumpBlc(altBlcFile, blcFile);
+                }
+                else
+                {
+                    Console.WriteLine($"dump blc first - expected: {blcFile}");
+                    return;
+                }
             }
 
             var json = File.ReadAllText(blcFile);
@@ -36,7 +46,7 @@ namespace Beyond.VFS
                 {
                     foreach(var fvf in chunk.Files)
                     {
-                        VFSFileReadStream.Read(fvf, blcDir);
+                        VFSFileReadStream.Read(fvf, blcDir, outputDir);
                     }
                 }
             }
